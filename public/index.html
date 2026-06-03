@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoloScout // Opportunity Signal HUD</title>
+    <!-- Modern Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Background Scanlines and Grid -->
+    <div class="scanlines"></div>
+    <div class="grid-backdrop"></div>
+    
+    <!-- Audio Elements for UI Feedback -->
+    <audio id="sound-click" src="data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQgAAAAAAAAAAAAA" preload="auto"></audio>
+
+    <div class="hud-container">
+        <!-- Top Nav / Signal Header -->
+        <header class="hud-header">
+            <div class="logo-area">
+                <div class="signal-ping"></div>
+                <div class="logo-text">
+                    <h1>SOLOSCOUT</h1>
+                    <span class="version-tag">ADK v2.0 ACTIVE</span>
+                </div>
+            </div>
+            
+            <!-- Real-time Status Reads -->
+            <div class="system-status-panel">
+                <div class="status-item">
+                    <span class="status-label">SYS_STATUS</span>
+                    <div class="status-indicator" id="sys-status-indicator">
+                        <span class="status-dot pulsing"></span>
+                        <span class="status-text" id="sys-status-text">ACTIVE</span>
+                    </div>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">LAST_SCAN</span>
+                    <span class="status-value" id="last-scan-time">--:--:--</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">LATENCY_S</span>
+                    <span class="status-value text-cyan" id="sys-latency">0.12s</span>
+                </div>
+            </div>
+
+            <!-- Global Ingestion Control -->
+            <div class="global-actions">
+                <button class="btn btn-primary" id="btn-run-pipeline" onclick="triggerPipelineRun()">
+                    <span class="btn-glow"></span>
+                    <span class="btn-text">RUN DATA PIPELINE</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Control Panel -->
+        <section class="command-panel">
+            <div class="control-box border-orange shadow-orange">
+                <h3 class="panel-title text-orange">DATA SOURCES</h3>
+                <div class="channel-toggles" id="source-badges-container">
+                    <div class="channel-badge active" data-channel="r/solopreneur">
+                        <span class="badge-dot"></span>
+                        r/solopreneur
+                    </div>
+                    <div class="channel-badge active" data-channel="r/freelance">
+                        <span class="badge-dot"></span>
+                        r/freelance
+                    </div>
+                    <div class="channel-badge active" data-channel="r/askmarketing">
+                        <span class="badge-dot"></span>
+                        r/askmarketing
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-box border-cyan shadow-cyan">
+                <h3 class="panel-title text-cyan">COGNITIVE FILTERS</h3>
+                <div class="filters-row">
+                    <!-- Category Selection -->
+                    <div class="filter-group">
+                        <span class="input-label">CATEGORY_BUCKET</span>
+                        <div class="btn-group">
+                            <button class="btn-tab active" data-filter="all">ALL</button>
+                            <button class="btn-tab text-orange" data-filter="Workflow Friction">WORKFLOW</button>
+                            <button class="btn-tab text-cyan" data-filter="How-To Wall">HOW-TO WALL</button>
+                        </div>
+                    </div>
+                    <!-- Pain Severity Filter -->
+                    <div class="filter-group">
+                        <span class="input-label">MIN_PAIN_SEVERITY: <span id="pain-val" class="text-cyan">1</span>/10</span>
+                        <div class="slider-container">
+                            <input type="range" id="pain-slider" min="1" max="10" value="1" oninput="updatePainFilter(this.value)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Display HUD Matrix -->
+        <main class="hud-main">
+            <!-- Left Panel: Grid Matrix -->
+            <div class="grid-section">
+                <div class="section-header">
+                    <h2>OPPORTUNITY GRID</h2>
+                    <span class="counter-badge" id="signals-counter">0 SIGNALS MATCHED</span>
+                </div>
+                
+                <!-- Loading State overlay / cards container -->
+                <div class="grid-container-wrapper">
+                    <div class="scan-overlay" id="scan-overlay">
+                        <div class="scan-circle">
+                            <div class="scan-spinner"></div>
+                        </div>
+                        <div class="scan-text">SCANNING HIGH-INTENT CHANNELS...</div>
+                    </div>
+                    <div class="opportunity-grid" id="opportunity-grid">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Live Feed Logs Terminal -->
+            <aside class="terminal-section border-green">
+                <div class="section-header">
+                    <h2>COGNITIVE LIVE FEED</h2>
+                    <div class="recording-badge">
+                        <span class="red-record-dot"></span>
+                        LIVE STREAM
+                    </div>
+                </div>
+                <div class="terminal-body" id="terminal-logs">
+                    <div class="log-line text-green">[SYSTEM] Core ADK 2.0 nodes synchronized successfully.</div>
+                    <div class="log-line text-cyan">[DB] Connection pool established. Seeding completed.</div>
+                    <div class="log-line text-green">[SYS] Ready for pipeline run commands.</div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Alert Modal Notification overlay -->
+    <div class="modal-overlay" id="alert-modal">
+        <div class="brutalist-modal border-orange shadow-orange">
+            <h2 class="modal-title" id="modal-title">WARNING: SYSTEM BUSY</h2>
+            <p class="modal-desc" id="modal-desc">The pipeline is currently executing a manual scan. Please wait 12 seconds.</p>
+            <button class="btn btn-close" onclick="closeModal()">ACKNOWLEDGE ERROR</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
