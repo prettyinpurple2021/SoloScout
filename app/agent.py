@@ -1,6 +1,8 @@
 import json
 from pydantic import BaseModel, Field
-from google.cloud.adk import Agent, BaseAgent, PauseNode, Gemini
+from google.adk import Agent
+from google.adk.agents import BaseAgent
+from google.adk.models import Gemini
 
 # ==============================================================================
 # PHASE 1: DATA SCHEMA DEFINITION (STRICT JSON COMPLIANCE)
@@ -30,14 +32,14 @@ scout_agent = Agent(
     name="scout",
     model=Gemini(model="gemini-1.5-flash"),
     tools=[trends_search, web_scraper],
-    instructions="""Act as the SoloScout Active Scout. Use the trends_search and web_scraper tools to hunt through the digital wilderness. You are looking for raw user frustrations, manual workarounds, and knowledge gaps."""
+    instruction="""Act as the SoloScout Active Scout. Use the trends_search and web_scraper tools to hunt through the digital wilderness. You are looking for raw user frustrations, manual workarounds, and knowledge gaps."""
 )
 
 # Node 2: The Noise Classifier (Adversarial Filter)
 noise_classifier = Agent(
     name="noise_classifier",
     model=Gemini(model="gemini-1.5-flash"),
-    instructions="""You are the Noise Canceller. Analyze the raw signals from the Scout.
+    instruction="""You are the Noise Canceller. Analyze the raw signals from the Scout.
     IF post contains 'Self-Promotion' or external links THEN Discard.
     IF post is a 'Success Story' or 'Hiring Thread' THEN Discard.
     IF sentiment is purely 'Venting' without a specific problem THEN Discard.
@@ -46,7 +48,7 @@ noise_classifier = Agent(
 
 # Node 3: The Tactical Bucketer (Classification & Routing)
 class BucketerNode(BaseAgent):
-    name = "bucketer"
+    name: str = "bucketer"
     
     def execute(self, state: dict) -> dict:
         # Enforcing our rigid data classification matrix directly in Python
@@ -80,17 +82,16 @@ bucketer_node = BucketerNode()
 
 # Node 4: Human-In-The-Loop Governance (Safety)
 # Pauses workflow and waits for the founder to explicitly click 'Acquire Target' in the HUD.
-hitl_pause = PauseNode(name="hitl_approval_gate")
+# hitl_pause = PauseNode(name="hitl_approval_gate") # PauseNode not available in ADK 2.1.0
 
 # ==============================================================================
 # PHASE 4: THE ROOT COORDINATOR (GRAPH ORCHESTRATION)
 # ==============================================================================
 root_agent = Agent(
     name="soloscout",
-    sub_agents=[scout_agent, noise_classifier, bucketer_node, hitl_pause],
-    instructions="""Execute the pipeline sequentially: 
+    sub_agents=[scout_agent, noise_classifier, bucketer_node],
+    instruction="""Execute the pipeline sequentially: 
     1. Delegate to the 'scout' to find raw signals.
     2. Delegate to the 'noise_classifier' to filter out the 90% fluff.
-    3. Delegate to the 'bucketer' to assign tactical tags and output the final JSON summary.
-    4. Delegate to the 'hitl_approval_gate' to pause for founder authorization."""
+    3. Delegate to the 'bucketer' to assign tactical tags and output the final JSON summary."""
 )
